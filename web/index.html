@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Songer</title>
+    <link rel="stylesheet" href="./src/style.css">
+  </head>
+  <body>
+    <main>
+      <h1>Songer</h1>
+      <form id="setup" hidden>
+        <label for="client-id">Spotify Client ID</label>
+        <input id="client-id" autocomplete="off" spellcheck="false" required>
+        <p>Redirect URI to add in the Spotify dashboard:</p>
+        <code id="redirect-uri"></code>
+        <button type="submit">Log in to Spotify</button>
+      </form>
+      <section id="player" hidden>
+        <button id="toggle" type="button" disabled>Play</button>
+        <button id="forget" type="button">Log out</button>
+      </section>
+      <p id="status" role="status"></p>
+    </main>
+    <script type="module" src="./src/main.ts"></script>
+  </body>
+</html>

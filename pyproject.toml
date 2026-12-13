@@ -1,0 +1,40 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "songer"
+version = "0.1.0"
+requires-python = ">=3.12"
+dependencies = [
+    "httpx",
+    "reportlab",
+    "segno",
+]
+
+[project.optional-dependencies]
+dev = [
+    "mypy",
+    "pypdfium2",
+    "pillow",
+    "pytest",
+    "types-reportlab",
+    "zxing-cpp",
+]
+
+[project.scripts]
+songer = "songer.cli:main"
+
+[tool.setuptools]
+packages = ["songer"]
+
+[tool.mypy]
+strict = true
+packages = ["songer", "tests"]
+
+[[tool.mypy.overrides]]
+module = "pypdfium2.*"
+ignore_missing_imports = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

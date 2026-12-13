@@ -1,0 +1,11 @@
+.venv/
+__pycache__/
+*.egg-info/
+.mypy_cache/
+.pytest_cache/
+client_id.txt
+songs.csv
+cards.pdf
+web/node_modules/
+web/dist/
+songs*.csv
