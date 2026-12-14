@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { JSDOM } from "jsdom";
 import { describe, expect, it } from "vitest";
-import { type Environment, startApp, TEST_TRACK_URI } from "../src/app";
+import { type Environment, startApp } from "../src/app";
 import type { SdkEvent, SdkPlayer, SdkPlayerOptions } from "../src/sdk";
 import { loadTokens, saveClientId, savePendingLogin, saveTokens } from "../src/storage";
 import { json, memoryStorage } from "./fakes";
@@ -14,6 +14,7 @@ interface Harness {
   readonly calls: string[];
   readonly emit: (name: string, event: SdkEvent | null) => void;
   readonly options: () => SdkPlayerOptions | null;
+  readonly read: (uri: string | null) => void;
 }
 
 function harness(search: string): Harness {
@@ -21,6 +22,7 @@ function harness(search: string): Harness {
   const calls: string[] = [];
   const listeners: Map<string, (event: SdkEvent | null) => void> = new Map();
   let received: SdkPlayerOptions | null = null;
+  let resolveScan: (uri: string | null) => void = () => undefined;
   const player: SdkPlayer = {
     addListener: (name, listener) => {
       listeners.set(name, listener);
@@ -32,6 +34,9 @@ function harness(search: string): Harness {
     },
     togglePlay: async () => {
       calls.push("toggle");
+    },
+    pause: async () => {
+      calls.push("pause");
     },
     disconnect: () => {
       calls.push("disconnect");
@@ -50,6 +55,12 @@ function harness(search: string): Harness {
       received = options;
       return player;
     },
+    scan: (_video, signal) =>
+      new Promise((resolve) => {
+        calls.push("scan");
+        resolveScan = resolve;
+        signal.addEventListener("abort", () => resolve(null));
+      }),
     now: () => 0,
     redirectUri: "https://x.test/songer/",
     search,
@@ -62,6 +73,7 @@ function harness(search: string): Harness {
     calls,
     emit: (name, event) => listeners.get(name)?.(event),
     options: () => received,
+    read: (uri) => resolveScan(uri),
   };
 }
 
@@ -75,6 +87,12 @@ function loggedIn(): Harness {
 const byId = (document: Document, id: string): HTMLElement => document.getElementById(id) as HTMLElement;
 
 const settle = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 20));
+
+const FIRST: string = "spotify:track:first";
+const SECOND: string = "spotify:track:second";
+
+const played = (calls: string[]): string[] =>
+  calls.filter((call) => call.startsWith("PUT")).map((call) => /"uris":\["([^"]+)"\]/.exec(call)?.[1] ?? "");
 
 describe("startApp", () => {
   it("asks for a client ID and sends the user to Spotify", async () => {
@@ -107,23 +125,63 @@ describe("startApp", () => {
     expect(byId(document, "setup").hidden).toBe(false);
   });
 
-  it("starts the song once, then toggles it, without enabling media details", async () => {
-    const { env, document, calls, emit, options } = loggedIn();
+  it("plays a scanned card, then pauses it, without enabling media details", async () => {
+    const { env, document, calls, emit, options, read } = loggedIn();
     await startApp(env);
-    const toggle = byId(document, "toggle") as HTMLButtonElement;
+    const scan = byId(document, "scan") as HTMLButtonElement;
+    const toggle = byId(document, "toggle");
     expect(options()?.enableMediaSession).toBe(false);
-    expect(toggle.disabled).toBe(true);
+    expect(scan.disabled).toBe(true);
     emit("ready", { device_id: "device" });
-    toggle.click();
+    expect(toggle.hidden).toBe(true);
+    scan.click();
     await settle();
+    expect(byId(document, "camera").hidden).toBe(false);
+    read(FIRST);
+    await settle();
+    expect(byId(document, "camera").hidden).toBe(true);
     emit("player_state_changed", { paused: false });
+    expect(byId(document, "record").classList.contains("playing")).toBe(true);
     expect(toggle.textContent).toBe("Pause");
     toggle.click();
     await settle();
-    expect(calls.filter((call) => call.startsWith("PUT"))).toEqual([
-      `PUT https://api.spotify.com/v1/me/player/play?device_id=device {"uris":["${TEST_TRACK_URI}"]}`,
-    ]);
+    emit("player_state_changed", { paused: true });
+    expect(byId(document, "record").classList.contains("playing")).toBe(false);
     expect(calls).toContain("toggle");
+    expect(played(calls)).toEqual([FIRST]);
+    expect(document.body.textContent).not.toContain(FIRST);
+  });
+
+  it("stops the current card before scanning the next one", async () => {
+    const { env, document, calls, emit, read } = loggedIn();
+    await startApp(env);
+    emit("ready", { device_id: "device" });
+    byId(document, "scan").click();
+    await settle();
+    read(FIRST);
+    await settle();
+    byId(document, "scan").click();
+    await settle();
+    expect(calls.indexOf("pause")).toBeLessThan(calls.lastIndexOf("scan"));
+    emit("player_state_changed", { paused: false });
+    expect(byId(document, "record").classList.contains("playing")).toBe(false);
+    read(SECOND);
+    await settle();
+    expect(played(calls)).toEqual([FIRST, SECOND]);
+  });
+
+  it("returns to the record when scanning is cancelled", async () => {
+    const { env, document, calls, emit } = loggedIn();
+    await startApp(env);
+    emit("ready", { device_id: "device" });
+    byId(document, "scan").click();
+    await settle();
+    byId(document, "cancel").click();
+    await settle();
+    expect(byId(document, "camera").hidden).toBe(true);
+    expect(byId(document, "record").hidden).toBe(false);
+    expect(byId(document, "toggle").hidden).toBe(true);
+    expect(played(calls)).toEqual([]);
   });
 
   it("logs out", async () => {

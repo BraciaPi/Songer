@@ -63,17 +63,23 @@ Print `cards.pdf` double-sided, **flip on the long edge**, at **100 % / actual s
 .\.venv\Scripts\python -m mypy
 ```
 
-## Phone player (test version)
+## Phone player
 
-A web app in `web/` that plays one test song with only Play and Pause. It needs Spotify Premium. Spotify's Developer Policy forbids games and playback without title and cover art, so this is for private use and Spotify may block the developer app.
+A web app in `web/` that scans a card and plays its song while showing only a spinning record. It needs Spotify Premium and Chrome on Android. Spotify's Developer Policy forbids games and playback without title and cover art, so this is for private use and Spotify may block the developer app.
 
 ### Publish
 
-1. Create a public GitHub repository named `songer`.
+1. Create a public GitHub repository named `Songer`.
 2. In the repository, open **Settings → Pages** and set **Source** to **GitHub Actions**.
 3. Push the `main` branch. The **Actions** tab shows the deployment.
-4. In the Spotify dashboard, add `https://<username>.github.io/songer/` as a redirect URI, with the final `/`, and enable **Web Playback SDK**.
-5. Open that address in Chrome on the phone and enter your Client ID.
+4. In the Spotify dashboard, add `https://<username>.github.io/Songer/` as a redirect URI. It is case-sensitive and needs the final `/`.
+
+### Install and play
+
+1. Open that address in Chrome on the phone, enter your Client ID and log in.
+2. In Chrome's **⋮** menu choose **Add to Home screen**, then **Install**.
+3. Tap **Scan card**, allow the camera and point it at a card.
+4. Use **Pause** and **Play**, then **Next card**.
 
 ### Develop
 

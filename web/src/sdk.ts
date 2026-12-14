@@ -17,6 +17,7 @@ export interface SdkPlayer {
   connect(): Promise<boolean>;
   activateElement(): Promise<void>;
   togglePlay(): Promise<void>;
+  pause(): Promise<void>;
   disconnect(): void;
 }
 

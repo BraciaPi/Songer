@@ -22,7 +22,6 @@ import {
   takePendingLogin,
 } from "./storage";
 
-export const TEST_TRACK_URI: string = "spotify:track:0nLiqZ6A27jJri2VCalIUs";
 const ERROR_EVENTS: readonly string[] = [
   "initialization_error",
   "authentication_error",
@@ -35,6 +34,7 @@ export interface Environment {
   readonly storage: Storage;
   readonly fetcher: Fetcher;
   readonly createPlayer: PlayerFactory;
+  readonly scan: (video: HTMLVideoElement, signal: AbortSignal) => Promise<string | null>;
   readonly now: () => number;
   readonly redirectUri: string;
   readonly search: string;
@@ -86,13 +86,45 @@ function showSetup(env: Environment): void {
 }
 
 async function showPlayer(env: Environment): Promise<void> {
+  const scan: HTMLButtonElement = element<HTMLButtonElement>(env.document, "scan");
   const toggle: HTMLButtonElement = element<HTMLButtonElement>(env.document, "toggle");
+  const cancel: HTMLButtonElement = element<HTMLButtonElement>(env.document, "cancel");
+  const video: HTMLVideoElement = element<HTMLVideoElement>(env.document, "camera");
+  const record: HTMLElement = element(env.document, "record");
   const status: HTMLElement = element(env.document, "status");
   let deviceId: string | null = null;
+  let cardUri: string | null = null;
   let started: boolean = false;
+  let scanning: AbortController | null = null;
+
+  const showScanning = (active: boolean): void => {
+    video.hidden = !active;
+    cancel.hidden = !active;
+    record.hidden = active;
+    scan.hidden = active;
+    toggle.hidden = active || cardUri === null;
+  };
+
+  const showPlaying = (playing: boolean): void => {
+    record.classList.toggle("playing", playing);
+    toggle.textContent = playing ? "Pause" : "Play";
+  };
+
+  const startCard = async (): Promise<void> => {
+    if (deviceId === null || cardUri === null) {
+      return;
+    }
+    const token: string = await accessToken(env.storage, env.fetcher, env.now());
+    await startTrack(env.fetcher, token, deviceId, cardUri);
+    started = true;
+  };
 
   element(env.document, "setup").hidden = true;
   element(env.document, "player").hidden = false;
+  showScanning(false);
+  showPlaying(false);
+  scan.disabled = true;
+  scan.textContent = "Scan card";
   status.textContent = "Connecting to Spotify…";
 
   const player: SdkPlayer = await env.createPlayer({
@@ -111,21 +143,21 @@ async function showPlayer(env: Environment): Promise<void> {
 
   player.addListener("ready", (event: SdkEvent | null): void => {
     deviceId = event?.device_id ?? null;
-    toggle.disabled = deviceId === null;
+    scan.disabled = deviceId === null;
     status.textContent = "Ready.";
   });
   player.addListener("not_ready", (): void => {
-    toggle.disabled = true;
+    scan.disabled = true;
     status.textContent = "Connection lost. Waiting…";
   });
   player.addListener("player_state_changed", (event: SdkEvent | null): void => {
-    if (event?.paused !== undefined) {
-      toggle.textContent = event.paused ? "Play" : "Pause";
+    if (event?.paused !== undefined && started && scanning === null) {
+      showPlaying(!event.paused);
       status.textContent = event.paused ? "Paused." : "Playing.";
     }
   });
   player.addListener("autoplay_failed", (): void => {
-    status.textContent = "Tap Play again.";
+    status.textContent = "Tap Play.";
   });
   for (const name of ERROR_EVENTS) {
     player.addListener(name, (event: SdkEvent | null): void => {
@@ -133,21 +165,51 @@ async function showPlayer(env: Environment): Promise<void> {
     });
   }
 
+  scan.onclick = async (): Promise<void> => {
+    const controller: AbortController = new AbortController();
+    scanning = controller;
+    try {
+      await player.activateElement();
+      if (started) {
+        await player.pause();
+      }
+      showPlaying(false);
+      showScanning(true);
+      status.textContent = "Point the camera at a card.";
+      const uri: string | null = await env.scan(video, controller.signal);
+      if (uri === null) {
+        status.textContent = "";
+        return;
+      }
+      cardUri = uri;
+      started = false;
+      scan.textContent = "Next card";
+      status.textContent = "Starting…";
+      scanning = null;
+      showScanning(false);
+      await startCard();
+    } catch (error: unknown) {
+      status.textContent = errorText(error);
+    } finally {
+      scanning = null;
+      showScanning(false);
+    }
+  };
+  cancel.onclick = (): void => scanning?.abort();
   toggle.onclick = async (): Promise<void> => {
     try {
       await player.activateElement();
       if (started) {
         await player.togglePlay();
-      } else if (deviceId !== null) {
-        const token: string = await accessToken(env.storage, env.fetcher, env.now());
-        await startTrack(env.fetcher, token, deviceId, TEST_TRACK_URI);
-        started = true;
+      } else {
+        await startCard();
       }
     } catch (error: unknown) {
       status.textContent = errorText(error);
     }
   };
   element<HTMLButtonElement>(env.document, "forget").onclick = (): void => {
+    scanning?.abort();
     player.disconnect();
     clearTokens(env.storage);
     status.textContent = "";
