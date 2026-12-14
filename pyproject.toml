@@ -8,6 +8,7 @@ version = "0.1.0"
 requires-python = ">=3.12"
 dependencies = [
     "httpx",
+    "pillow",
     "reportlab",
     "segno",
 ]
@@ -16,7 +17,6 @@ dependencies = [
 dev = [
     "mypy",
     "pypdfium2",
-    "pillow",
     "pytest",
     "types-reportlab",
     "zxing-cpp",

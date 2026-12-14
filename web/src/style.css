@@ -3,8 +3,8 @@ body {
   min-height: 100vh;
   display: grid;
   place-items: center;
-  background: #111;
-  color: #eee;
+  background: #032023;
+  color: #fff;
   font-family: system-ui, sans-serif;
   text-align: center;
 }
@@ -28,12 +28,35 @@ button {
   font: inherit;
   padding: 0.8rem;
   border-radius: 0.5rem;
-  border: 1px solid #555;
+  border: 2px solid #068a96;
 }
 
 button {
-  background: #2a2a2a;
-  color: #eee;
+  background: #06363a;
+  color: #fff;
+}
+
+h1 {
+  margin: 0.5rem 0;
+}
+
+#logo {
+  width: min(55vw, 24vh);
+  height: auto;
+}
+
+#toggle {
+  background: #8a1199;
+  border-color: #8a1199;
+}
+
+#scan {
+  background: #068a96;
+}
+
+input {
+  background: #fff;
+  color: #032023;
 }
 
 #toggle,
@@ -51,7 +74,7 @@ code {
 }
 
 #record {
-  width: min(70vw, 18rem);
+  width: min(60vw, 30vh);
   aspect-ratio: 1;
   margin: 0 auto;
   display: grid;
@@ -60,7 +83,7 @@ code {
   background:
     conic-gradient(transparent 0 8%, rgb(255 255 255 / 12%) 12%, transparent 18% 58%, rgb(255 255 255 / 12%) 62%, transparent 68%),
     repeating-radial-gradient(circle, #050505 0 3px, #1d1d1d 3px 4px);
-  box-shadow: 0 0.5rem 2rem #000;
+  box-shadow: 0 0 0 3px #068a96, 0 0 0 6px #032023, 0 0 0 8px #8a1199;
   animation: spin 1.8s linear infinite;
   animation-play-state: paused;
 }
@@ -73,7 +96,7 @@ code {
   width: 36%;
   aspect-ratio: 1;
   border-radius: 50%;
-  background: radial-gradient(circle, #111 0 7%, transparent 8%), conic-gradient(#d9480f 0 75%, #f2a33c 75%);
+  background: radial-gradient(circle, #032023 0 7%, transparent 8%), conic-gradient(#068a96 0 75%, #8a1199 75%);
 }
 
 @keyframes spin {

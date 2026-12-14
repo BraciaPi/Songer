@@ -7,6 +7,13 @@ interface Manifest {
   readonly icons: { readonly src: string; readonly sizes: string }[];
 }
 
+describe("app screen", () => {
+  it("shows a logo that exists in the published files", () => {
+    expect(readFileSync("index.html", "utf-8")).toContain('src="/logo.webp"');
+    expect(readFileSync("public/logo.webp").subarray(8, 12).toString("ascii")).toBe("WEBP");
+  });
+});
+
 describe("install manifest", () => {
   const manifest = JSON.parse(readFileSync("public/manifest.webmanifest", "utf-8")) as Manifest;
 

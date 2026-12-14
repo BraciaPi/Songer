@@ -36,7 +36,7 @@ A music timeline card game generator. Each card has a QR code that opens a song 
 
    Put the correct year in the `year` column; that is the one printed. Save as **CSV UTF-8** with `;` as the separator, then close the file.
 
-4. Build the cards:
+4. Build the cards. `logo.webp` in this folder is used as the background of the QR side:
 
    ```powershell
    .\.venv\Scripts\songer build

@@ -15,6 +15,7 @@ from songer.spotify_auth import SpotifyLoginError, log_in
 CLIENT_ID_FILE: Path = Path("client_id.txt")
 SONGS_FILE: Path = Path("songs.csv")
 CARDS_FILE: Path = Path("cards.pdf")
+LOGO_FILE: Path = Path("logo.webp")
 REQUEST_TIMEOUT_SECONDS: float = 30.0
 
 
@@ -48,7 +49,7 @@ def build() -> None:
     songs: list[Song] = read_songs(SONGS_FILE)
     if not songs:
         raise SongListError(f"{SONGS_FILE} has no songs.")
-    write_cards(CARDS_FILE, songs)
+    write_cards(CARDS_FILE, songs, LOGO_FILE)
     print(f"Wrote {len(songs)} cards to {CARDS_FILE}. Print double-sided, flip on the long edge.")
 
 
