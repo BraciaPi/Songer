@@ -1,6 +1,6 @@
 body {
   margin: 0;
-  min-height: 100vh;
+  height: 100dvh;
   display: grid;
   place-items: center;
   background: #032023;
@@ -13,10 +13,15 @@ main {
   width: min(90vw, 24rem);
 }
 
+body:has(#player:not([hidden])) {
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
 form,
 section {
   display: grid;
-  gap: 1rem;
+  gap: min(1rem, 1.5dvh);
 }
 
 [hidden] {
@@ -37,11 +42,16 @@ button {
 }
 
 h1 {
-  margin: 0.5rem 0;
+  margin: 0 0 min(1rem, 2dvh);
+}
+
+p {
+  margin: min(1rem, 1.5dvh) 0 0;
+  min-height: 1.5em;
 }
 
 #logo {
-  width: min(55vw, 24vh);
+  width: min(45vw, 18dvh);
   height: auto;
 }
 
@@ -62,7 +72,7 @@ input {
 #toggle,
 #scan {
   font-size: 1.5rem;
-  padding: 1.2rem;
+  padding: min(1.2rem, 2dvh);
 }
 
 #forget {
@@ -74,7 +84,7 @@ code {
 }
 
 #record {
-  width: min(60vw, 30vh);
+  width: min(60vw, 30dvh);
   aspect-ratio: 1;
   margin: 0 auto;
   display: grid;
@@ -106,7 +116,8 @@ code {
 }
 
 #camera {
-  width: 100%;
+  width: min(100%, 45dvh);
+  margin: 0 auto;
   aspect-ratio: 1;
   object-fit: cover;
   border-radius: 0.5rem;
