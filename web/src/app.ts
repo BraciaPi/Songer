@@ -153,7 +153,7 @@ async function showPlayer(env: Environment): Promise<void> {
   player.addListener("player_state_changed", (event: SdkEvent | null): void => {
     if (event?.paused !== undefined && started && scanning === null) {
       showPlaying(!event.paused);
-      status.textContent = event.paused ? "Paused." : "Playing.";
+      status.textContent = "";
     }
   });
   player.addListener("autoplay_failed", (): void => {

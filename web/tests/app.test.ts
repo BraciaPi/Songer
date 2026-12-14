@@ -143,9 +143,11 @@ describe("startApp", () => {
     emit("player_state_changed", { paused: false });
     expect(byId(document, "record").classList.contains("playing")).toBe(true);
     expect(toggle.textContent).toBe("Pause");
+    expect(byId(document, "status").textContent).toBe("");
     toggle.click();
     await settle();
     emit("player_state_changed", { paused: true });
+    expect(byId(document, "status").textContent).toBe("");
     expect(byId(document, "record").classList.contains("playing")).toBe(false);
     expect(calls).toContain("toggle");
     expect(played(calls)).toEqual([FIRST]);
