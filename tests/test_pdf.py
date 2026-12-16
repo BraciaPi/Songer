@@ -55,6 +55,20 @@ def test_qr_code_has_a_two_module_white_border(tmp_path: Path) -> None:
     assert page.getpixel((round(left - 2.5 * module), middle)) == pytest.approx((138, 17, 153), abs=3)
 
 
+def test_long_artist_and_title_keep_side_padding(tmp_path: Path) -> None:
+    path: Path = tmp_path / "cards.pdf"
+    logo: Path = tmp_path / "logo.png"
+    Image.new("RGB", (64, 64), "#8a1199").save(logo)
+    long_song: Song = Song("Wykonawca " * 6, "Bardzo długi tytuł " * 4, 1980, None, YearCheck.OK, songs(1)[0].url)
+    write_cards(path, [long_song], logo)
+    text = pypdfium2.PdfDocument(path)[1].get_textpage()
+    card_left: float = layout.back_position(0).x_mm
+    boxes: list[tuple[float, float, float, float]] = [text.get_rect(n) for n in range(text.count_rects())]
+
+    assert min(box[0] for box in boxes) * 25.4 / 72 >= card_left + 7.5
+    assert max(box[2] for box in boxes) * 25.4 / 72 <= card_left + layout.CARD_MM - 7.5
+
+
 def test_missing_logo_is_reported(tmp_path: Path) -> None:
     with pytest.raises(FileNotFoundError):
         write_cards(tmp_path / "cards.pdf", songs(1), tmp_path / "logo.webp")
