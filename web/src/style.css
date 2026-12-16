@@ -76,7 +76,11 @@ input {
 }
 
 #forget {
-  font-size: 0.8rem;
+  position: fixed;
+  top: 0.5rem;
+  right: 0.5rem;
+  padding: 0.3rem 0.6rem;
+  font-size: 0.7rem;
 }
 
 code {

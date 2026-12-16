@@ -125,7 +125,7 @@ async function showPlayer(env: Environment): Promise<void> {
   showPlaying(false);
   scan.disabled = true;
   scan.textContent = "Scan card";
-  status.textContent = "Connecting to Spotify…";
+  status.textContent = "";
 
   const player: SdkPlayer = await env.createPlayer({
     name: "Songer",
@@ -144,7 +144,7 @@ async function showPlayer(env: Environment): Promise<void> {
   player.addListener("ready", (event: SdkEvent | null): void => {
     deviceId = event?.device_id ?? null;
     scan.disabled = deviceId === null;
-    status.textContent = "Ready.";
+    status.textContent = "";
   });
   player.addListener("not_ready", (): void => {
     scan.disabled = true;
@@ -175,7 +175,7 @@ async function showPlayer(env: Environment): Promise<void> {
       }
       showPlaying(false);
       showScanning(true);
-      status.textContent = "Point the camera at a card.";
+      status.textContent = "";
       const uri: string | null = await env.scan(video, controller.signal);
       if (uri === null) {
         status.textContent = "";
@@ -184,7 +184,7 @@ async function showPlayer(env: Environment): Promise<void> {
       cardUri = uri;
       started = false;
       scan.textContent = "Next card";
-      status.textContent = "Starting…";
+      status.textContent = "";
       scanning = null;
       showScanning(false);
       await startCard();

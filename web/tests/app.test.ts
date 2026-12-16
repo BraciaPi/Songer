@@ -186,6 +186,30 @@ describe("startApp", () => {
     expect(played(calls)).toEqual([]);
   });
 
+  it("shows no progress messages", async () => {
+    const { env, document, emit, read } = loggedIn();
+    const status = byId(document, "status");
+    await startApp(env);
+    expect(status.textContent).toBe("");
+    emit("ready", { device_id: "device" });
+    expect(status.textContent).toBe("");
+    byId(document, "scan").click();
+    await settle();
+    expect(status.textContent).toBe("");
+    read(FIRST);
+    await settle();
+    expect(status.textContent).toBe("");
+  });
+
+  it("shows a lost connection until the player is ready again", async () => {
+    const { env, document, emit } = loggedIn();
+    await startApp(env);
+    emit("not_ready", null);
+    expect(byId(document, "status").textContent).toContain("Connection lost");
+    emit("ready", { device_id: "device" });
+    expect(byId(document, "status").textContent).toBe("");
+  });
+
   it("logs out", async () => {
     const { env, document, calls } = loggedIn();
     await startApp(env);
