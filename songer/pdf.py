@@ -16,9 +16,9 @@ from songer.models import Song
 FONT_DIRECTORY: Path = Path("C:/Windows/Fonts")
 REGULAR_FONT: str = "Arial"
 BOLD_FONT: str = "Arial-Bold"
-QR_PANEL_MM: float = 34.0
-QR_PANEL_BOTTOM_MM: float = 13.0
-QUIET_MODULES: int = 4
+QR_PANEL_MM: float = 30.7
+QR_PANEL_BOTTOM_MM: float = 14.65
+QUIET_MODULES: int = 2
 DARK: Color = HexColor("#051f20")
 TEAL: Color = HexColor("#068a96")
 PURPLE: Color = HexColor("#8a1199")
