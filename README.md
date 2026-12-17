@@ -44,6 +44,22 @@ A music timeline card game generator. Each card has a QR code that opens a song 
 
 `fetch` never overwrites `songs.csv`. Rename or delete it to import again. `build` replaces `cards.pdf`.
 
+## Make a mixed deck without a playlist
+
+1. Write a CSV with the columns `title;artist;year;group`, where `group` is `pl` or `int`. Add more songs than needed as reserves. The quotas are in `songer/finder.py`.
+2. Look the songs up on Spotify. A song is taken only if title and artist match. Your years are printed, and MusicBrainz differences are marked in `check`.
+
+   ```powershell
+   .\.venv\Scripts\songer find wanted-mix.csv songs-mix.csv
+   ```
+
+3. Make a private Spotify playlist of the found songs, then build the cards:
+
+   ```powershell
+   .\.venv\Scripts\songer playlist songs-mix.csv "Songer Mix"
+   .\.venv\Scripts\songer build-deck songs-mix.csv cards-mix.pdf
+   ```
+
 ## Print
 
 Print `cards.pdf` double-sided, **flip on the long edge**, at **100 % / actual size**. Test with the first two pages before printing everything, then cut along the grey lines.

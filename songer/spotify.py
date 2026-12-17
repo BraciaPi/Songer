@@ -1,4 +1,5 @@
 import re
+from collections.abc import Callable, Sequence
 from typing import Any
 
 import httpx
@@ -7,6 +8,9 @@ from songer.models import Track
 
 API_URL: str = "https://api.spotify.com/v1"
 PAGE_SIZE: int = 100
+SEARCH_LIMIT: int = 10
+SEARCH_ATTEMPTS: int = 5
+LONGEST_WAIT_SECONDS: int = 120
 _PLAYLIST_PATTERN: re.Pattern[str] = re.compile(r"(?:playlist[/:])?([A-Za-z0-9]{22})(?:[?#/].*)?$")
 
 
@@ -64,3 +68,45 @@ def fetch_tracks(client: httpx.Client, token: str, identifier: str) -> tuple[lis
                 tracks.append(track)
         url = page["next"]
     return tracks, skipped
+
+
+def search_tracks(
+    client: httpx.Client, token: str, query: str, sleep: Callable[[float], None]
+) -> list[Track]:
+    for _ in range(SEARCH_ATTEMPTS):
+        response: httpx.Response = client.get(
+            f"{API_URL}/search",
+            params={"q": query, "type": "track", "limit": str(SEARCH_LIMIT)},
+            headers={"Authorization": f"Bearer {token}"},
+        )
+        if response.status_code == 200:
+            parsed: list[Track | None] = [parse_track({"item": item}) for item in response.json()["tracks"]["items"]]
+            return [track for track in parsed if track is not None]
+        if response.status_code != 429:
+            raise SpotifyError(f"Spotify search failed: {response.status_code} {response.text}")
+        wait: int = int(response.headers.get("Retry-After", "1"))
+        if wait > LONGEST_WAIT_SECONDS:
+            raise SpotifyError(f"Spotify asks to wait {wait} seconds. Try again later.")
+        sleep(wait)
+    raise SpotifyError("Spotify is still limiting requests. Try again later.")
+
+
+def _post(client: httpx.Client, url: str, token: str, body: dict[str, Any]) -> dict[str, Any]:
+    response: httpx.Response = client.post(url, json=body, headers={"Authorization": f"Bearer {token}"})
+    if response.status_code not in (200, 201):
+        raise SpotifyError(f"Spotify request failed: {response.status_code} {response.text}")
+    result: dict[str, Any] = response.json()
+    return result
+
+
+def create_playlist(client: httpx.Client, token: str, name: str, urls: Sequence[str]) -> str:
+    created: dict[str, Any] = _post(client, f"{API_URL}/me/playlists", token, {"name": name, "public": False})
+    uris: list[str] = [f"spotify:track:{url.rsplit('/', 1)[-1]}" for url in urls]
+    for start in range(0, len(uris), PAGE_SIZE):
+        _post(
+            client,
+            f"{API_URL}/playlists/{created['id']}/items",
+            token,
+            {"uris": uris[start : start + PAGE_SIZE]},
+        )
+    return f"https://open.spotify.com/playlist/{created['id']}"

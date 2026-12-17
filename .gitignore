@@ -9,3 +9,4 @@ cards*.pdf
 web/node_modules/
 web/dist/
 songs*.csv
+wanted*.csv
